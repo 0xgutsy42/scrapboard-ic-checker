@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.ICChecker" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#FF065F46</item>
+    </style>
+</resources>

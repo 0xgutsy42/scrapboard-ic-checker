@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A simple chip: square body with pins on each side. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M38,38h32v32h-32z" />
+    <path android:fillColor="#065F46"
+        android:pathData="M44,44h20v20h-20z" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M42,32h4v6h-4zM52,32h4v6h-4zM62,32h4v6h-4zM42,70h4v6h-4zM52,70h4v6h-4zM62,70h4v6h-4zM32,42h6v4h-6zM32,52h6v4h-6zM32,62h6v4h-6zM70,42h6v4h-6zM70,52h6v4h-6zM70,62h6v4h-6z" />
+</vector>
