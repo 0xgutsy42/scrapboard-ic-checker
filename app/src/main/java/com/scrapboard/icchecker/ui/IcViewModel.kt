@@ -20,7 +20,6 @@ data class UiState(
     val query: String = "",
     val filter: GroupFilter = GroupFilter.ALL,
     val onlineSearching: Boolean = false,
-    val syncProgress: Pair<Int, Int>? = null,
     val message: String? = null,
 ) {
     /** Results for the current query and filter, before the CODED / NC filter is applied. */
@@ -83,41 +82,31 @@ class IcViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun searchOnline(code: String) {
+        if (code.isBlank()) return
         _state.update { it.copy(onlineSearching = true, message = null) }
         viewModelScope.launch {
-            val result = runCatching { repo.lookupOnline(code) }
-            result.onSuccess { chip ->
-                if (chip == null) {
-                    _state.update { it.copy(onlineSearching = false, message = "\"$code\" is not in the database.") }
-                } else {
-                    val merged = (_state.value.all.filter { it.icCode != chip.icCode } + chip)
-                    runCatching { repo.save(merged) }
-                    _state.update { it.copy(onlineSearching = false, all = merged, query = chip.icCode) }
+            runCatching { repo.lookupOnline(code) }
+                .onSuccess { found ->
+                    if (found.isEmpty()) {
+                        _state.update {
+                            it.copy(onlineSearching = false, message = "\"$code\" was not found in the database or online.")
+                        }
+                    } else {
+                        // Keep what was found, so the next search for it works offline.
+                        val codes = found.map { it.icCode }.toSet()
+                        val merged = _state.value.all.filter { it.icCode !in codes } + found
+                        runCatching { repo.save(merged) }
+                        _state.update {
+                            it.copy(
+                                onlineSearching = false, all = merged,
+                                message = "Found ${found.size} online (Fusion Worldwide) and saved to your list.",
+                            )
+                        }
+                    }
                 }
-            }.onFailure { e ->
-                _state.update { it.copy(onlineSearching = false, message = "Online search failed: ${e.message ?: "no connection"}") }
-            }
-        }
-    }
-
-    fun syncAll() {
-        if (_state.value.syncProgress != null) return
-        _state.update { it.copy(syncProgress = 0 to 0, message = null) }
-        viewModelScope.launch {
-            val before = _state.value.all
-            runCatching {
-                repo.syncAll(before) { done, total -> _state.update { it.copy(syncProgress = done to total) } }
-            }.onSuccess { list ->
-                val added = list.size - before.size
-                _state.update {
-                    it.copy(
-                        all = list, syncProgress = null,
-                        message = "Database updated: ${list.size} IC codes" + if (added > 0) " ($added new)." else ".",
-                    )
+                .onFailure { e ->
+                    _state.update { it.copy(onlineSearching = false, message = "Online search failed: ${e.message ?: "no connection"}") }
                 }
-            }.onFailure { e ->
-                _state.update { it.copy(syncProgress = null, message = "Update failed: ${e.message ?: "no connection"}") }
-            }
         }
     }
 }

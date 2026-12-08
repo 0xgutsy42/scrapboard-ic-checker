@@ -14,11 +14,17 @@ enum class RomGroup(val label: String) {
  * @param group CODED or NC, or null when the family is not one of eMMC / UFS / eMCP / uMCP.
  * @param grade "A1".."A6" for CODED, "NC16".."NC512" for NC, or null when the capacity has no grade.
  */
-data class RomClass(val group: RomGroup?, val grade: String?, val storageGb: Int) {
+data class RomClass(
+    val group: RomGroup?,
+    val grade: String?,
+    val storageGb: Int,
+    /** Badge for chips outside the grading, such as RAM-only parts ("RAM 4GB"). */
+    val otherLabel: String? = null,
+) {
     /** Text for the result badge, e.g. "CODED A3", "NC64", or "CODED 8GB" when there is no grade. */
     val badge: String
         get() = when {
-            group == null -> "UNKNOWN"
+            group == null -> otherLabel ?: "UNKNOWN"
             grade == null -> "${group.label} ${storageGb}GB"
             group == RomGroup.CODED -> "CODED $grade"
             else -> grade
@@ -55,6 +61,9 @@ object RomClassifier {
     }
 
     fun classify(chip: IcChip): RomClass {
+        if (chip.family.equals("RAM", ignoreCase = true)) {
+            return RomClass(null, null, 0, otherLabel = listOfNotNull("RAM", chip.ram).joinToString(" "))
+        }
         val gb = chip.storageGb
         val group = groupOf(chip.family)
         val grade = when (group) {

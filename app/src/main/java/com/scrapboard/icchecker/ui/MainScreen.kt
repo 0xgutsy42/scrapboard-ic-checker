@@ -26,7 +26,6 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -37,7 +36,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -98,9 +96,6 @@ fun MainScreen(vm: IcViewModel = viewModel()) {
                     IconButton(onClick = { showLegend = true }) {
                         Icon(Icons.Filled.Info, contentDescription = "Grade table")
                     }
-                    IconButton(onClick = vm::syncAll, enabled = state.syncProgress == null) {
-                        Icon(Icons.Filled.Refresh, contentDescription = "Update database")
-                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primary,
@@ -117,19 +112,6 @@ fun MainScreen(vm: IcViewModel = viewModel()) {
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            state.syncProgress?.let { (done, total) ->
-                if (total > 0) {
-                    LinearProgressIndicator(progress = { done / total.toFloat() }, modifier = Modifier.fillMaxWidth())
-                } else {
-                    LinearProgressIndicator(Modifier.fillMaxWidth())
-                }
-                Text(
-                    if (total > 0) "Updating database… $done / $total" else "Reading the IC list…",
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                )
-            }
-
             SearchBox(
                 query = state.query,
                 onQueryChange = vm::onQueryChange,
@@ -296,6 +278,7 @@ private fun DetailTable(chip: IcChip) {
         "Temperature" to chip.temperatureRange,
         "Dimensions" to chip.dimensions,
         "Verified" to if (chip.verified) "Yes" else "No",
+        "Source" to if (chip.source == IcChip.SOURCE_FUSION) "Fusion Worldwide (online)" else "Built-in list",
     )
     rows.forEach { (k, v) -> InfoLine(k, v ?: "–") }
     chip.description?.let {
@@ -308,7 +291,7 @@ private fun DetailTable(chip: IcChip) {
     }
     chip.url?.let { link ->
         TextButton(onClick = { uri.openUri(link) }, contentPadding = PaddingValues(0.dp)) {
-            Text("Open on getinmobiles.com")
+            Text(if (chip.source == IcChip.SOURCE_FUSION) "Open on fusionww.com" else "Open on getinmobiles.com")
         }
     }
 }
@@ -323,7 +306,7 @@ private fun EmptyState(state: UiState, onSearchOnline: () -> Unit) {
                     Spacer(Modifier.height(12.dp))
                     Text("Searching online…")
                 }
-                state.query.isBlank() -> Text("No IC codes loaded. Tap the update button to download the list.")
+                state.query.isBlank() -> Text("No IC codes loaded.")
                 else -> {
                     Text(
                         "No match for \"${state.query.trim()}\"" +
@@ -331,8 +314,15 @@ private fun EmptyState(state: UiState, onSearchOnline: () -> Unit) {
                         textAlign = TextAlign.Center,
                     )
                     if (state.matches.isEmpty() && state.query.trim().length >= 4) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "Not in your list yet. Check Fusion Worldwide's catalog:",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
                         Spacer(Modifier.height(12.dp))
-                        OutlinedButton(onClick = onSearchOnline) { Text("Search the online database") }
+                        OutlinedButton(onClick = onSearchOnline) { Text("Search online (Fusion Worldwide)") }
                     }
                 }
             }

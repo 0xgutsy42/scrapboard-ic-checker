@@ -22,6 +22,8 @@ data class IcChip(
     val verified: Boolean,
     val description: String?,
     val url: String?,
+    /** Where this record came from: the app's own list, or Fusion Worldwide's public API. */
+    val source: String = SOURCE_LOCAL,
 ) {
     /** Capacity in GB parsed from strings like "64GB" or "1TB"; 0 when unknown. */
     val storageGb: Int get() = parseGb(storage)
@@ -47,9 +49,13 @@ data class IcChip(
         put("is_verified", verified)
         put("description", description ?: JSONObject.NULL)
         put("url", url ?: JSONObject.NULL)
+        put("source", source)
     }
 
     companion object {
+        const val SOURCE_LOCAL = "local"
+        const val SOURCE_FUSION = "fusion"
+
         fun parseGb(s: String): Int {
             val m = Regex("""(\d+(?:\.\d+)?)\s*(GB|TB)""", RegexOption.IGNORE_CASE).find(s) ?: return 0
             val n = m.groupValues[1].toDouble()
@@ -80,6 +86,7 @@ data class IcChip(
                 verified = o.optBoolean("is_verified", false),
                 description = str("description"),
                 url = str("url"),
+                source = str("source") ?: SOURCE_LOCAL,
             )
         }
 

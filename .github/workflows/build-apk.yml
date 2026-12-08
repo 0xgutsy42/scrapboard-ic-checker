@@ -25,6 +25,18 @@ jobs:
         with:
           gradle-version: "8.11.1"
 
+      - name: Download live Fusion answers for the parser test
+        run: |
+          d=app/src/test/resources/live; mkdir -p $d
+          base=https://api.fusionww.com
+          if curl -fsS "$base/v1/catalog/products/KLMAG1JETD-B041" -o $d/klmag.json \
+             && curl -fsS "$base/v1/catalog/products/H54G56CYRBX247" -o $d/h54g.json \
+             && curl -fsS "$base/v1/search?q=KLMAG1JETD" -o $d/search.json; then
+            for f in $d/*.json; do echo "== $f"; head -c 2500 "$f"; echo; done
+          else
+            echo "Fusion API not reachable; the live test will be skipped."; rm -rf $d
+          fi
+
       - name: Run tests
         run: gradle testDebugUnitTest --no-daemon
 
@@ -32,12 +44,12 @@ jobs:
         run: gradle assembleDebug --no-daemon
 
       - name: Name the APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk "ScrapboardICChecker-v1.0-build${{ github.run_number }}.apk"
+        run: cp app/build/outputs/apk/debug/app-debug.apk "ScrapboardICChecker-v1.1-build${{ github.run_number }}.apk"
 
       - uses: actions/upload-artifact@v4
         with:
           name: ScrapboardICChecker-apk
-          path: ScrapboardICChecker-v1.0-build${{ github.run_number }}.apk
+          path: ScrapboardICChecker-v1.1-build${{ github.run_number }}.apk
 
       - name: Publish on the Releases page
         uses: softprops/action-gh-release@v2
@@ -45,5 +57,5 @@ jobs:
           tag_name: build-${{ github.run_number }}
           name: Scrapboard IC Checker (build ${{ github.run_number }})
           body: Download the .apk file below on your Android phone and open it to install.
-          files: ScrapboardICChecker-v1.0-build${{ github.run_number }}.apk
+          files: ScrapboardICChecker-v1.1-build${{ github.run_number }}.apk
           make_latest: true
