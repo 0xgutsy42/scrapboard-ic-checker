@@ -25,6 +25,7 @@ data class RomClass(
     val badge: String
         get() = when {
             group == null -> otherLabel ?: "UNKNOWN"
+            grade == null && storageGb <= 0 -> group.label
             grade == null -> "${group.label} ${storageGb}GB"
             group == RomGroup.CODED -> "CODED $grade"
             else -> grade
@@ -58,6 +59,16 @@ object RomClassifier {
         "EMCP", "UMCP" -> RomGroup.CODED
         "EMMC", "UFS" -> RomGroup.NC
         else -> null
+    }
+
+    /** Grade for a group and size; [gradeKnown] false when the size itself is unknown. */
+    fun rom(group: RomGroup?, gb: Int, gradeKnown: Boolean = true): RomClass {
+        val grade = if (!gradeKnown) null else when (group) {
+            RomGroup.CODED -> CODED_GRADES[gb]
+            RomGroup.NC -> NC_GRADES[gb]
+            null -> null
+        }
+        return RomClass(group, grade, if (gradeKnown) gb else 0)
     }
 
     fun classify(chip: IcChip): RomClass {

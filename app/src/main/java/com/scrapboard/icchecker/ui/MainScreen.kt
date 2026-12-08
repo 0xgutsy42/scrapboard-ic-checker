@@ -66,7 +66,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.scrapboard.icchecker.data.Decoded
 import com.scrapboard.icchecker.data.IcChip
+import com.scrapboard.icchecker.data.PartDecoder
 import com.scrapboard.icchecker.data.RomClassifier
 import com.scrapboard.icchecker.data.RomGroup
 
@@ -119,15 +121,36 @@ fun MainScreen(vm: IcViewModel = viewModel()) {
             )
             FilterRow(state, vm::onFilterChange)
 
+            val decoded = state.decoded
             when {
                 state.loading -> Centered { CircularProgressIndicator() }
-                state.results.isEmpty() -> EmptyState(state, onSearchOnline = { vm.searchOnline(state.query.trim()) })
+                state.results.isEmpty() && decoded == null ->
+                    EmptyState(state, onSearchOnline = { vm.searchOnline(state.query.trim()) })
                 else -> {
                     LazyColumn(
                         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 24.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
+                        decoded?.let { d -> item(key = "decoded") { DecodedCard(d) } }
                         items(state.results, key = { it.icCode }) { chip -> ResultCard(chip) }
+                        if (state.results.isEmpty()) {
+                            item(key = "online") {
+                                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(
+                                        "Not in your list yet.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    if (state.onlineSearching) {
+                                        CircularProgressIndicator(Modifier.padding(8.dp))
+                                    } else {
+                                        TextButton(onClick = { vm.searchOnline(state.query.trim()) }) {
+                                            Text("Search online (Fusion Worldwide)")
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -200,6 +223,16 @@ private fun ResultCard(chip: IcChip) {
                 )
                 RomBadge(rom.group, rom.badge)
             }
+            val conflicts = remember(chip) { PartDecoder.conflicts(chip) }
+            conflicts.forEach {
+                Text(
+                    "⚠ $it",
+                    color = BadgeColors.CodedFg,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
             Spacer(Modifier.height(8.dp))
             InfoLine("ROM", if (rom.group == null) chip.storage else "${rom.group.label} · ${chip.storage}")
             InfoLine("Memory Type", chip.memoryType)
@@ -226,6 +259,60 @@ private fun ResultCard(chip: IcChip) {
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DecodedCard(d: Decoded) {
+    val uri = LocalUriHandler.current
+    val rom = d.rom
+    val badge = when {
+        d.group != null -> rom.badge
+        d.storageGb != null -> "${d.storageGb}GB"
+        else -> "?"
+    }
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        shape = RoundedCornerShape(12.dp),
+    ) {
+        Column(Modifier.padding(14.dp)) {
+            Text(
+                "Decoded from part number",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                Text(
+                    d.code,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    modifier = Modifier.weight(1f),
+                )
+                RomBadge(d.group, badge)
+            }
+            Spacer(Modifier.height(8.dp))
+            InfoLine("Manufacturer", d.manufacturer)
+            InfoLine("Type", d.family ?: "Not in the code")
+            InfoLine("Capacity", d.storageGb?.let { "${it}GB" } ?: "Not in the code")
+            d.ramText?.let { InfoLine("RAM", it) }
+            Text(
+                "How it was read",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 10.dp, bottom = 2.dp),
+            )
+            d.notes.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
+            d.lookupUrl?.let { link ->
+                OutlinedButton(
+                    onClick = { uri.openUri(link) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 10.dp),
+                    shape = RoundedCornerShape(8.dp),
+                ) { Text("Look up on Micron's decoder") }
             }
         }
     }

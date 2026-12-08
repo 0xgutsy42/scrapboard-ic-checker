@@ -3,7 +3,9 @@ package com.scrapboard.icchecker.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.scrapboard.icchecker.data.Decoded
 import com.scrapboard.icchecker.data.IcChip
+import com.scrapboard.icchecker.data.PartDecoder
 import com.scrapboard.icchecker.data.IcRepository
 import com.scrapboard.icchecker.data.RomGroup
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +24,9 @@ data class UiState(
     val onlineSearching: Boolean = false,
     val message: String? = null,
 ) {
+    /** What the maker's numbering rules say about the typed code, if they recognise it. */
+    val decoded: Decoded? get() = query.trim().takeIf { it.length >= 5 }?.let { PartDecoder.decode(it) }
+
     /** Results for the current query and filter, before the CODED / NC filter is applied. */
     val matches: List<IcChip> get() = search(all, query)
 

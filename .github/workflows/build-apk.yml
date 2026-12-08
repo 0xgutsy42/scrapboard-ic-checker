@@ -40,16 +40,20 @@ jobs:
       - name: Run tests
         run: gradle testDebugUnitTest --no-daemon
 
+      - name: Show decoder report
+        if: always()
+        run: cat app/build/decoder-report.txt || echo "No report"
+
       - name: Build APK
         run: gradle assembleDebug --no-daemon
 
       - name: Name the APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk "ScrapboardICChecker-v1.1-build${{ github.run_number }}.apk"
+        run: cp app/build/outputs/apk/debug/app-debug.apk "ScrapboardICChecker-v1.2-build${{ github.run_number }}.apk"
 
       - uses: actions/upload-artifact@v4
         with:
           name: ScrapboardICChecker-apk
-          path: ScrapboardICChecker-v1.1-build${{ github.run_number }}.apk
+          path: ScrapboardICChecker-v1.2-build${{ github.run_number }}.apk
 
       - name: Publish on the Releases page
         uses: softprops/action-gh-release@v2
@@ -57,5 +61,5 @@ jobs:
           tag_name: build-${{ github.run_number }}
           name: Scrapboard IC Checker (build ${{ github.run_number }})
           body: Download the .apk file below on your Android phone and open it to install.
-          files: ScrapboardICChecker-v1.1-build${{ github.run_number }}.apk
+          files: ScrapboardICChecker-v1.2-build${{ github.run_number }}.apk
           make_latest: true
